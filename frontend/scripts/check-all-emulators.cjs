@@ -148,3 +148,71 @@ test('Metro startup failure stops installation and cleans up only its own child'
   assert.equal(killed, true);
   assert.ok(!calls.some((call) => call.args.includes('install')));
 });
+
+test('slow Metro startup beyond thirty seconds still launches both emulators', async () => {
+  const { calls, options } = fixture();
+  const metro = new EventEmitter();
+  metro.exitCode = null;
+  let elapsed = 0;
+  let starts = 0;
+  options.now = () => elapsed;
+  options.delay = async (ms) => {
+    elapsed += ms;
+  };
+  options.ready = async () => elapsed >= 45_000;
+  options.start = () => {
+    starts++;
+    return metro;
+  };
+  const run = options.run;
+  options.run = (file, args) => {
+    if (args[1] === 'emulator-5556' && args.includes('com.tripmate.app/.MainActivity'))
+      setImmediate(() => {
+        metro.exitCode = 0;
+        metro.emit('exit', 0);
+      });
+    return run(file, args);
+  };
+  await runAllEmulators(options);
+  assert.equal(starts, 1);
+  assert.equal(elapsed, 45_000);
+  assert.equal(calls.filter((call) => call.args.includes('install')).length, 2);
+});
+
+test('Metro readiness timeout stops before installing and reports startup output', async () => {
+  const { calls, options } = fixture();
+  const metro = new EventEmitter();
+  metro.exitCode = null;
+  let elapsed = 0;
+  let killed = false;
+  metro.kill = () => {
+    killed = true;
+  };
+  options.now = () => elapsed;
+  options.delay = async (ms) => {
+    elapsed += ms;
+  };
+  options.ready = async () => false;
+  options.start = () => metro;
+  await assert.rejects(runAllEmulators(options), /after 180s.*Expo output/);
+  assert.equal(elapsed, 180_000);
+  assert.equal(killed, true);
+  assert.ok(!calls.some((call) => call.args.includes('install')));
+});
+
+test('Metro exiting successfully during startup is reported without waiting for timeout', async () => {
+  const { calls, options } = fixture();
+  const metro = new EventEmitter();
+  metro.exitCode = null;
+  metro.kill = () => {
+    assert.fail('Do not terminate a process that already exited');
+  };
+  options.ready = async () => false;
+  options.delay = async () => {
+    metro.exitCode = 0;
+    metro.emit('exit', 0);
+  };
+  options.start = () => metro;
+  await assert.rejects(runAllEmulators(options), /Metro exited \(0\)/);
+  assert.ok(!calls.some((call) => call.args.includes('install')));
+});

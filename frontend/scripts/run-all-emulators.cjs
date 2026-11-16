@@ -34,7 +34,7 @@ function resolveAdb(projectRoot, env) {
 async function metroReady() {
   try {
     const result = await fetch('http://127.0.0.1:8081/status', {
-      signal: AbortSignal.timeout(1000),
+      signal: AbortSignal.timeout(3000),
     });
     return result.ok && (await result.text()).trim() === 'packager-status:running';
   } catch {
@@ -51,6 +51,8 @@ async function runAllEmulators({
   exists = fs.existsSync,
   ready = metroReady,
   delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now = Date.now,
+  metroStartupTimeoutMs = 180_000,
 }) {
   const adb = resolveAdb(projectRoot, env);
   const command = (file, args, options = {}) => {
@@ -112,6 +114,7 @@ async function runAllEmulators({
 
   let metro;
   let metroError;
+  let launched = false;
   try {
     if (await ready()) console.log('Using the Metro server already running on port 8081.');
     else {
@@ -126,20 +129,31 @@ async function runAllEmulators({
         metroError = error;
       });
       metro.on('exit', (code) => {
-        if (code !== 0) metroError = new Error(`Metro exited (${code}).`);
+        if (!launched || code !== 0) metroError = new Error(`Metro exited (${code}).`);
       });
       let available = false;
-      for (let attempt = 0; attempt < 30; attempt++) {
+      const startedAt = now();
+      let lastProgressAt = startedAt;
+      while (now() - startedAt < metroStartupTimeoutMs) {
         if (metroError) throw metroError;
         if (await ready()) {
           available = true;
           break;
         }
-        await delay(1000);
+        if (metroError) throw metroError;
+        const elapsed = now() - startedAt;
+        if (now() - lastProgressAt >= 15_000) {
+          console.log(`Waiting for Metro on port 8081 (${Math.floor(elapsed / 1000)}s)...`);
+          lastProgressAt = now();
+        }
+        const remaining = metroStartupTimeoutMs - elapsed;
+        if (remaining > 0) await delay(Math.min(1000, remaining));
       }
       if (!available)
         throw new Error(
-          'Metro did not start on port 8081. Check whether another process is using that port.',
+          `Metro was not ready on port 8081 after ${Math.ceil(metroStartupTimeoutMs / 1000)}s. ` +
+            'Check the Expo output above. You can start Metro separately with npm start -- --lan --port 8081, ' +
+            'wait for Waiting on http://localhost:8081, then rerun npm run android:all.',
         );
     }
     const failures = [];
@@ -165,10 +179,12 @@ async function runAllEmulators({
     }
     if (failures.length)
       throw new Error(`Installation or launch failed on: ${failures.join(', ')}`);
+    if (metroError) throw metroError;
+    launched = true;
     console.log(
       `TripMate opened on all ${devices.length} emulator(s). Keep Metro running while testing.`,
     );
-    if (metro) {
+    if (metro && metro.exitCode === null) {
       // Inherited console Ctrl+C stops both this wrapper and the Metro child.
       await new Promise((resolve) => metro.once('exit', resolve));
       if (metroError) throw metroError;

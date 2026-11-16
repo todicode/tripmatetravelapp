@@ -34,6 +34,8 @@ Lệnh tự tìm các emulator đang kết nối qua ADB, build một APK debug 
 
 Các máy dùng chung Metro trên cổng 8081: script dùng lại server đang chạy hoặc khởi động một server mới. Giữ terminal Metro mở khi test; backend cần chạy riêng. Đăng nhập tài khoản khác nhau trên từng máy để test chat. `npm run android` vẫn dùng luồng chạy Android cũ. Kiểm tra script bằng `npm run test:android`.
 
+Script chờ Metro tối đa 3 phút và báo tiến độ mỗi 15 giây trong lúc khởi động. Build APK thành công nhưng Metro chưa sẵn sàng là hai bước riêng. Nếu cần xem log Metro độc lập, mở một terminal trong `frontend`, chạy `npm start -- --lan --port 8081` và chờ dòng `Waiting on http://localhost:8081`; sau đó chạy `npm run android:all` ở terminal khác để dùng lại server đó. Backend dùng cổng 8082. Nếu cổng 8081 đang có Metro của dự án khác, dừng đúng terminal của dự án đó trước khi chạy TripMate.
+
 ## Chat nhóm qua API
 
 Tab **Nhóm** và mục **Tạo nhóm** dùng `/api/v1/group-conversations` trên backend thật. Nhóm tồn tại độc lập với chuyến đi; lịch sử được lưu trên server và tải lại khi đăng nhập.
