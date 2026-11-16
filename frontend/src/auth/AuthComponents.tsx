@@ -103,34 +103,49 @@ export function InlineError({ message }: { message: string | null }) {
   );
 }
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={styles.fieldError}>
+      {message}
+    </Text>
+  );
+}
+
 export function InputField({
   icon,
   placeholder,
   value,
   onChangeText,
+  error,
   ...props
 }: {
   icon: IconName;
   placeholder: string;
   value: string;
   onChangeText: (value: string) => void;
+  error?: string;
 } & Pick<
   TextInputProps,
   'autoCapitalize' | 'autoComplete' | 'keyboardType' | 'maxLength' | 'onBlur'
 >) {
   return (
-    <View style={styles.inputWrap}>
-      <MaterialCommunityIcons name={icon} size={18} color="#7A7A7A" />
-      <TextInput
-        accessibilityLabel={placeholder}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        style={styles.input}
-        value={value}
-        {...props}
-      />
-    </View>
+    <>
+      <View style={[styles.inputWrap, error && styles.inputWrapError]}>
+        <MaterialCommunityIcons name={icon} size={18} color="#7A7A7A" />
+        <TextInput
+          accessibilityLabel={placeholder}
+          accessibilityHint={error}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          style={styles.input}
+          value={value}
+          {...props}
+        />
+      </View>
+      <FieldError message={error} />
+    </>
   );
 }
 
@@ -141,6 +156,7 @@ export function PasswordField({
   visible,
   onToggle,
   autoComplete,
+  error,
 }: {
   placeholder: string;
   value: string;
@@ -148,37 +164,42 @@ export function PasswordField({
   visible: boolean;
   onToggle: () => void;
   autoComplete?: TextInputProps['autoComplete'];
+  error?: string;
 }) {
   return (
-    <View style={styles.inputWrap}>
-      <MaterialCommunityIcons name="lock-outline" size={18} color="#7A7A7A" />
-      <TextInput
-        accessibilityLabel={placeholder}
-        autoCapitalize="none"
-        autoComplete={autoComplete}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.muted}
-        secureTextEntry={!visible}
-        style={styles.input}
-        value={value}
-      />
-      <Pressable
-        accessibilityLabel={
-          visible ? `Ẩn ${placeholder.toLowerCase()}` : `Hiện ${placeholder.toLowerCase()}`
-        }
-        accessibilityRole="button"
-        hitSlop={10}
-        onPress={onToggle}
-        style={styles.eyeButton}
-      >
-        <MaterialCommunityIcons
-          name={visible ? 'eye-off-outline' : 'eye-outline'}
-          size={18}
-          color={colors.muted}
+    <>
+      <View style={[styles.inputWrap, error && styles.inputWrapError]}>
+        <MaterialCommunityIcons name="lock-outline" size={18} color="#7A7A7A" />
+        <TextInput
+          accessibilityLabel={placeholder}
+          accessibilityHint={error}
+          autoCapitalize="none"
+          autoComplete={autoComplete}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          secureTextEntry={!visible}
+          style={styles.input}
+          value={value}
         />
-      </Pressable>
-    </View>
+        <Pressable
+          accessibilityLabel={
+            visible ? `Ẩn ${placeholder.toLowerCase()}` : `Hiện ${placeholder.toLowerCase()}`
+          }
+          accessibilityRole="button"
+          hitSlop={10}
+          onPress={onToggle}
+          style={styles.eyeButton}
+        >
+          <MaterialCommunityIcons
+            name={visible ? 'eye-off-outline' : 'eye-outline'}
+            size={18}
+            color={colors.muted}
+          />
+        </Pressable>
+      </View>
+      <FieldError message={error} />
+    </>
   );
 }
 

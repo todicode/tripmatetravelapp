@@ -546,6 +546,29 @@ test('API adapter reads retry hints and rejects malformed success payloads', asy
   }
 });
 
+test('API adapter keeps usable validation details from a registration response', async () => {
+  const emailError = {
+    field: 'email',
+    code: 'Email',
+    message: 'must be a well-formed email address',
+  };
+  const response = new Response(
+    JSON.stringify({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Request chứa dữ liệu không hợp lệ.',
+        details: [emailError, null, { field: 'phone', code: 'Pattern', message: {} }],
+      },
+    }),
+    { status: 422 },
+  );
+  await assert.rejects(apiWith(response)('https://example.test', 'API', '/auth/register', {}), {
+    code: 'VALIDATION_ERROR',
+    status: 422,
+    details: [emailError],
+  });
+});
+
 test('malformed error fields cannot enter the UI as objects or invalid retry delays', async () => {
   const response = new Response(
     JSON.stringify({

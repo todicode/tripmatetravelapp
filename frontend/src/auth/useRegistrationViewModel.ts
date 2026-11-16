@@ -8,6 +8,8 @@ import {
 } from './authClient';
 import type { OnAuthenticated, RegistrationChallenge } from './authTypes';
 import { passwordError } from './password';
+import { registrationErrorsFromApi } from './registrationErrors';
+import type { RegistrationErrors, RegistrationField } from './registrationErrors';
 import { SessionResponse } from './session';
 import { useResendCooldown } from './useResendCooldown';
 import { useSubmissionState } from './useSubmissionState';
@@ -30,9 +32,16 @@ export function useRegistrationViewModel(
   const cooldown = useResendCooldown(challenge?.resendAvailableAt);
   const [isSubmitting, setIsSubmitting, isBusy, isActive] = useSubmissionState();
   const [apiError, setApiError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
   const [verificationUsed, setVerificationUsed] = useState(false);
 
   const pendingVerificationRef = useRef<string | null>(null);
+
+  const editField =
+    (field: RegistrationField, update: (value: string) => void) => (value: string) => {
+      update(value);
+      setFieldErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    };
 
   const cancelPendingRegistration = () => {
     if (isBusy()) return;
@@ -74,31 +83,25 @@ export function useRegistrationViewModel(
 
   const submit = async () => {
     if (isBusy()) return;
-    if (
-      !name.trim() ||
-      !email.trim() ||
-      !phone.trim() ||
-      !password.trim() ||
-      !confirmPassword.trim()
-    ) {
-      notify('Lỗi', 'Vui lòng điền đầy đủ thông tin đăng ký.');
-      return;
+    setApiError(null);
+    const errors: RegistrationErrors = {};
+    if (!name.trim()) errors.displayName = 'Nhập họ và tên.';
+    if (!email.trim()) errors.email = 'Nhập địa chỉ email.';
+    if (!phone.trim()) errors.phone = 'Nhập số điện thoại.';
+    const validationError = password.trim() ? passwordError(password) : 'Nhập mật khẩu.';
+    if (validationError) errors.password = validationError;
+    if (!confirmPassword.trim()) {
+      errors.confirmPassword = 'Nhập lại mật khẩu.';
+    } else if (password && password !== confirmPassword) {
+      errors.confirmPassword = 'Mật khẩu xác nhận không khớp.';
     }
-    if (password !== confirmPassword) {
-      notify('Lỗi', 'Mật khẩu xác nhận không khớp.');
-      return;
-    }
-    const validationError = passwordError(password);
-    if (validationError) {
-      setApiError(validationError);
-      return;
-    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     if (!agreeTerms) {
       notify('Thông báo', 'Vui lòng đồng ý với điều khoản sử dụng.');
       return;
     }
 
-    setApiError(null);
     setIsSubmitting(true);
     try {
       const installationId = await getInstallationId();
@@ -121,7 +124,10 @@ export function useRegistrationViewModel(
       setOtp('');
       setRegisterStep('otp');
     } catch (error) {
-      setApiError(getApiErrorMessage(error));
+      if (!isActive()) return;
+      const rejectedFields = registrationErrorsFromApi(error);
+      setFieldErrors(rejectedFields);
+      if (Object.keys(rejectedFields).length === 0) setApiError(getApiErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -198,15 +204,15 @@ export function useRegistrationViewModel(
 
   return {
     name,
-    setName,
+    setName: editField('displayName', setName),
     email,
-    setEmail,
+    setEmail: editField('email', setEmail),
     phone,
-    setPhone,
+    setPhone: editField('phone', setPhone),
     password,
-    setPassword,
+    setPassword: editField('password', setPassword),
     confirmPassword,
-    setConfirmPassword,
+    setConfirmPassword: editField('confirmPassword', setConfirmPassword),
     showPassword,
     setShowPassword,
     showConfirmPassword,
@@ -221,6 +227,7 @@ export function useRegistrationViewModel(
     cooldown,
     isSubmitting,
     apiError,
+    fieldErrors,
     verificationUsed,
     cancelPendingRegistration,
     submit,

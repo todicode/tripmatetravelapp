@@ -11,7 +11,7 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-function model(name, client, authenticated = () => {}) {
+function model(name, client, authenticated = () => {}, dependencies = {}) {
   const h = hookHarness(path.resolve(__dirname, '../src/auth', `use${name}ViewModel.ts`), {
     './authClient': {
       getInstallationId: async () => 'installation',
@@ -19,6 +19,7 @@ function model(name, client, authenticated = () => {}) {
       ...client,
     },
     './useResendCooldown': { useResendCooldown: () => ({ seconds: 0, onError() {} }) },
+    ...dependencies,
   });
   return { h, render: () => h.render((e) => e[`use${name}ViewModel`](authenticated, () => {})) };
 }
@@ -107,6 +108,53 @@ test('late registration challenge is cancelled instead of leaking a pending regi
   await tick();
   assert.deepEqual(cancelled, ['late']);
 });
+test('registration explains missing inputs and a confirmation mismatch before sending', async () => {
+  const d = model('Registration', {
+    authRequest: () => assert.fail('Invalid fields must prevent registration'),
+  });
+  d.render().setPassword('Password123');
+  d.render().setConfirmPassword('different');
+
+  await d.render().submit();
+  assert.equal(d.render().fieldErrors.displayName, 'Nhập họ và tên.');
+  assert.equal(d.render().fieldErrors.email, 'Nhập địa chỉ email.');
+  assert.equal(d.render().fieldErrors.phone, 'Nhập số điện thoại.');
+  assert.equal(d.render().fieldErrors.confirmPassword, 'Mật khẩu xác nhận không khớp.');
+  assert.equal(d.render().apiError, null);
+  d.h.unmount();
+});
+
+test('registration localizes rejected fields and clears only the field being edited', async () => {
+  const { ApiRequestError } = hookHarness(path.resolve(__dirname, '../src/auth/session.ts')).render(
+    (exports) => exports,
+  );
+  const failure = new ApiRequestError('VALIDATION_ERROR', 'Generic validation message', 422, 0, [
+    { field: 'email', code: 'Email', message: 'must be a well-formed email address' },
+    { field: 'phone', code: 'Pattern', message: 'must match a phone pattern' },
+  ]);
+  const d = model(
+    'Registration',
+    { authRequest: async () => Promise.reject(failure) },
+    () => assert.fail('Invalid registration must not authenticate'),
+    { './session': { ApiRequestError } },
+  );
+  d.render().setName('QA');
+  d.render().setEmail('bad email');
+  d.render().setPhone('bad phone');
+  d.render().setPassword('Password123');
+  d.render().setConfirmPassword('Password123');
+  d.render().setAgreeTerms(true);
+
+  await d.render().submit();
+  assert.match(d.render().fieldErrors.email, /Email không đúng định dạng/);
+  assert.match(d.render().fieldErrors.phone, /Số điện thoại không đúng định dạng/);
+  assert.equal(d.render().apiError, null);
+  d.render().setEmail('qa@example.test');
+  assert.equal(d.render().fieldErrors.email, undefined);
+  assert.match(d.render().fieldErrors.phone, /Số điện thoại không đúng định dạng/);
+  d.h.unmount();
+});
+
 test('registration OTP validation rejects incomplete input without an API call', async () => {
   let writes = 0;
   const d = model('Registration', {

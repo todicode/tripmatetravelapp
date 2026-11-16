@@ -43,6 +43,7 @@ export default function RegisterPanel({
     cooldown,
     isSubmitting,
     apiError,
+    fieldErrors,
     verificationUsed,
     cancelPendingRegistration,
     submit,
@@ -133,12 +134,14 @@ export default function RegisterPanel({
         placeholder="Họ và tên"
         value={name}
         onChangeText={setName}
+        error={fieldErrors.displayName}
       />
       <InputField
         icon="email-outline"
         placeholder="Địa chỉ email"
         value={email}
         onChangeText={setEmail}
+        error={fieldErrors.email}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -148,12 +151,14 @@ export default function RegisterPanel({
         placeholder="Số điện thoại"
         value={phone}
         onChangeText={setPhone}
+        error={fieldErrors.phone}
         keyboardType="phone-pad"
       />
       <PasswordField
         placeholder="Mật khẩu"
         value={password}
         onChangeText={setPassword}
+        error={fieldErrors.password}
         visible={showPassword}
         onToggle={() => setShowPassword((value) => !value)}
       />
@@ -161,6 +166,7 @@ export default function RegisterPanel({
         placeholder="Xác nhận mật khẩu"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
+        error={fieldErrors.confirmPassword}
         visible={showConfirmPassword}
         onToggle={() => setShowConfirmPassword((value) => !value)}
       />

@@ -187,6 +187,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   input: { color: colors.ink, flex: 1, fontSize: 13, marginLeft: 9, paddingVertical: 0 },
+  inputWrapError: { borderColor: '#B42318', marginBottom: 4 },
+  fieldError: {
+    color: '#B42318',
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 9,
+    marginHorizontal: 15,
+  },
   eyeButton: {
     alignItems: 'center',
     justifyContent: 'center',

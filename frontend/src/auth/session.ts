@@ -8,12 +8,15 @@ export type SessionResponse = {
   user: { id: string; displayName: string; email: string; phone: string | null };
 };
 
+export type ApiErrorDetail = { field: string; code: string; message: string };
+
 export class ApiRequestError extends Error {
   constructor(
     public code: string,
     message: string,
     public status: number,
     public retryAfterSeconds = 0,
+    public details: readonly ApiErrorDetail[] = [],
   ) {
     super(message);
     this.name = 'ApiRequestError';

@@ -1,5 +1,19 @@
 import { File } from 'expo-file-system';
-import { ApiRequestError, HttpMethod, RequestOptions } from './session';
+import { ApiRequestError } from './session';
+import type { ApiErrorDetail, HttpMethod, RequestOptions } from './session';
+
+function parseErrorDetails(value: unknown): ApiErrorDetail[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (detail): detail is ApiErrorDetail =>
+      detail !== null &&
+      typeof detail === 'object' &&
+      typeof detail.field === 'string' &&
+      typeof detail.code === 'string' &&
+      typeof detail.message === 'string' &&
+      detail.message.trim().length > 0,
+  );
+}
 
 export async function apiRequest<T>(
   baseUrl: string,
@@ -39,7 +53,12 @@ export async function apiRequest<T>(
     }
     const payload = (await response.json().catch(() => null)) as {
       data?: T;
-      error?: { code?: string; message?: string; context?: { retryAfterSeconds?: number } };
+      error?: {
+        code?: string;
+        message?: string;
+        details?: unknown;
+        context?: { retryAfterSeconds?: number };
+      };
     } | null;
 
     if (!response.ok || payload?.error) {
@@ -55,6 +74,7 @@ export async function apiRequest<T>(
           : `${serviceName} trả về HTTP ${response.status}.`,
         response.status,
         Number.isFinite(delay) && delay > 0 ? Math.ceil(delay) : 0,
+        parseErrorDetails(payload?.error?.details),
       );
     }
 
