@@ -33,7 +33,9 @@ export function useTripSetupViewModel({
   notify: typeof Alert.alert;
   onRetrySave?: () => Promise<void>;
 }) {
-  const { cities, hasPendingCreate } = useTrips();
+  const { cities, hasPendingCreate, api } = useTrips();
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState('');
   const savingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [destination, setDestination] = useState<TripDestination | null>(
@@ -156,6 +158,27 @@ export function useTripSetupViewModel({
     setImporting(false);
     setStep(1);
   };
+  const generateAi = async (withNotes: boolean) => {
+    if (!destination || !days || aiBusy) return;
+    const city = cities.find(
+      (c) => c.frontendKey === destination.key || c.code === destination.key.toUpperCase(),
+    );
+    if (!city) {
+      setAiError('Danh mục điểm đến chưa tải được. Vui lòng mở lại màn hình.');
+      return;
+    }
+    setAiBusy(true);
+    setAiError('');
+    try {
+      const plans = await api.aiDraft(city.code, days, withNotes ? notes.trim() : '', preferences);
+      setAiOpen(false);
+      openPlanner(false, plans);
+    } catch (failure) {
+      setAiError(failure instanceof Error ? failure.message : 'Không tạo được lịch trình bằng AI.');
+    } finally {
+      setAiBusy(false);
+    }
+  };
   const chooseLodging = (value: string) => {
     setLodging(value);
     if (value === 'hotel') setHotels(true);
@@ -168,7 +191,7 @@ export function useTripSetupViewModel({
     setDates('', '');
     setCount(3);
   };
-  const openPlanner = (suggested: boolean) => {
+  const openPlanner = (suggested: boolean, aiPlans?: TripDay[]) => {
     if (!destination || !days) return;
     if (
       !cities.some(
@@ -178,18 +201,20 @@ export function useTripSetupViewModel({
       setError('Danh mục điểm đến chưa tải được. Vui lòng mở lại màn hình.');
       return;
     }
-    if (draft && draftMethod === suggested) {
+    if (!aiPlans && draft && draftMethod === suggested) {
       setPlanning(true);
       return;
     }
-    let plans: TripDay[] = suggested
-      ? buildDays(destination, days)
-      : Array.from({ length: days }, (_, i) => ({
-          dayNumber: i + 1,
-          dayTitle: `Ngày ${i + 1}`,
-          stops: [],
-        }));
-    if (!suggested) {
+    let plans: TripDay[] = aiPlans
+      ? aiPlans
+      : suggested
+        ? buildDays(destination, days)
+        : Array.from({ length: days }, (_, i) => ({
+            dayNumber: i + 1,
+            dayTitle: `Ngày ${i + 1}`,
+            stops: [],
+          }));
+    if (!suggested && !aiPlans) {
       try {
         for (const place of imported) plans = addStop(plans, 0, place);
       } catch (failure) {
@@ -220,9 +245,9 @@ export function useTripSetupViewModel({
       members: [],
       expenses: [],
       checklist: [],
-      aiRequested: false,
+      aiRequested: !!aiPlans,
       aiPreferences: preferences,
-      aiPrompt: '',
+      aiPrompt: aiPlans ? notes : '',
     };
     setDraftMethod(suggested);
     setDraft(trip);
@@ -324,6 +349,9 @@ export function useTripSetupViewModel({
     setImporting,
     aiOpen,
     setAiOpen,
+    aiBusy,
+    aiError,
+    generateAi,
     notes,
     setNotes,
     draft,

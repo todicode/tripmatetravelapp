@@ -1,7 +1,12 @@
 import { AuthorizedRequest } from '../auth/session';
 import { destinations } from './destinations';
-import { Place, Trip, TripStop } from './tripModel';
+import { Place, Trip, TripDay, TripStop, makeId } from './tripModel';
 
+// Set once at startup; kept out of this file so it stays free of React Native imports.
+let imageBase = '';
+export const setImageBase = (url: string) => {
+  imageBase = url;
+};
 export type CityDto = {
   code: string;
   name: string;
@@ -26,7 +31,7 @@ export type TripDto = {
 };
 type Snapshot = {
   name: string;
-  provider: 'OSM' | 'CATALOG' | 'MANUAL';
+  provider: 'OSM' | 'GOOGLE' | 'CATALOG' | 'MANUAL';
   providerPlaceId?: string | null;
   lat?: number | null;
   lng?: number | null;
@@ -147,6 +152,10 @@ function itineraryDays(itinerary: ItineraryDto): Trip['dayPlans'] {
       address: item.placeSnapshot?.address ?? undefined,
       provider: item.placeSnapshot?.provider,
       providerPlaceId: item.placeSnapshot?.providerPlaceId ?? undefined,
+      image:
+        item.placeId && item.placeSnapshot?.provider === 'GOOGLE'
+          ? `${imageBase}/places/${item.placeId}/photo`
+          : undefined,
       estimatedCostVnd: item.estimatedCostVnd,
       status: item.status.toLowerCase() as TripStop['status'],
     })),
@@ -182,6 +191,7 @@ export function tripApi(request: AuthorizedRequest) {
       const response = await request<{
         items: {
           id: string;
+          provider?: string;
           providerPlaceId: string;
           displayName: string;
           formattedAddress: string | null;
@@ -193,12 +203,63 @@ export function tripApi(request: AuthorizedRequest) {
       return response.items.map((p) => ({
         name: p.displayName,
         placeId: p.id,
-        provider: 'OSM',
+        provider: p.provider === 'GOOGLE' ? 'GOOGLE' : 'OSM',
         providerPlaceId: p.providerPlaceId,
         lat: p.coordinates?.latitude,
         lng: p.coordinates?.longitude,
         address: p.formattedAddress ?? undefined,
         note: p.formattedAddress ?? undefined,
+      }));
+    },
+    aiDraft: async (
+      cityCode: string,
+      durationDays: number,
+      notes: string,
+      preferences: string[],
+    ): Promise<TripDay[]> => {
+      const response = await request<{
+        days: {
+          dayNumber: number;
+          items: {
+            placeId: string;
+            name: string;
+            provider: 'OSM' | 'GOOGLE';
+            providerPlaceId: string;
+            lat: number | null;
+            lng: number | null;
+            address: string | null;
+            startTime: string | null;
+            endTime: string | null;
+            note: string;
+            image?: string | null;
+          }[];
+        }[];
+      }>('/ai/itinerary-draft', { cityCode, durationDays, notes, preferences }, 'POST', {
+        timeoutMs: 90_000,
+      });
+      return response.days.map((day) => ({
+        dayNumber: day.dayNumber,
+        dayTitle: `Ngày ${day.dayNumber}`,
+        stops: day.items.map((item) => ({
+          id: makeId(),
+          kind: 'PLACE' as const,
+          placeId: item.placeId,
+          provider: item.provider,
+          providerPlaceId: item.providerPlaceId,
+          name: item.name,
+          lat: item.lat ?? undefined,
+          lng: item.lng ?? undefined,
+          address: item.address ?? undefined,
+          image: item.image
+            ? item.image.startsWith('/')
+              ? `${imageBase}${item.image}`
+              : item.image
+            : undefined,
+          note: item.note || item.address || undefined,
+          time: item.startTime ?? '09:00',
+          endTime: item.endTime,
+          status: 'pending' as const,
+        })),
       }));
     },
     cities: () => request<{ items: CityDto[] }>('/cities'),

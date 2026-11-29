@@ -198,11 +198,6 @@ export default function TripSetupScreen({
       : vm.lodging === 'friends'
         ? 'Ở cùng bạn bè'
         : 'Quyết định sau';
-  const aiUnavailable = () =>
-    Alert.alert(
-      'AI chưa khả dụng',
-      'Dịch vụ tạo lịch trình bằng AI chưa được kết nối. Bạn có thể đóng lời nhắn và chọn “Không, tôi sẽ tự lên lịch”.',
-    );
   if (vm.hotels && vm.destination)
     return (
       <HotelSetupScreen
@@ -466,7 +461,7 @@ export default function TripSetupScreen({
               onOpen={() => vm.setStep(2)}
             >
               <Text style={[small, { marginTop: 8, marginBottom: 8 }]}>
-                Sở thích cho gợi ý AI · Sắp có. Bạn có thể tiếp tục lập lịch thủ công.
+                Chọn sở thích để AI gợi ý lịch trình hợp ý bạn hơn. Bạn có thể bỏ qua.
               </Text>
               <View style={styles.interests}>
                 {interests.map((item) => {
@@ -475,8 +470,7 @@ export default function TripSetupScreen({
                     <Pressable
                       key={item.label}
                       accessibilityRole="checkbox"
-                      disabled
-                      accessibilityState={{ checked: selected, disabled: true }}
+                      accessibilityState={{ checked: selected }}
                       onPress={() =>
                         vm.setPreferences((current) =>
                           selected
@@ -619,15 +613,21 @@ export default function TripSetupScreen({
         <Text style={{ color: c.muted, fontSize: 12, textAlign: 'right' }}>
           {vm.notes.length}/1.000 ký tự
         </Text>
-        <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>
-          Dịch vụ tạo lịch trình bằng AI hiện chưa được kết nối.
-        </Text>
+        {vm.aiError ? (
+          <Text accessibilityRole="alert" style={{ color: '#B3261E', fontSize: 13 }}>
+            {vm.aiError}
+          </Text>
+        ) : null}
         <SetupAction
-          label="Tiếp tục với lời nhắn"
-          disabled={!vm.notes.trim()}
-          onPress={aiUnavailable}
+          label={vm.aiBusy ? 'AI đang lên lịch…' : 'Tiếp tục với lời nhắn'}
+          disabled={!vm.notes.trim() || vm.aiBusy}
+          onPress={() => void vm.generateAi(true)}
         />
-        <Pressable onPress={aiUnavailable} style={[styles.row, { justifyContent: 'center' }]}>
+        <Pressable
+          disabled={vm.aiBusy}
+          onPress={() => void vm.generateAi(false)}
+          style={[styles.row, { justifyContent: 'center' }]}
+        >
           <Text style={{ color: c.blue, fontSize: 14 }}>Bỏ qua, tạo lịch trình</Text>
         </Pressable>
       </Sheet>

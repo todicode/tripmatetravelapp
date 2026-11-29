@@ -25,7 +25,7 @@ export async function apiRequest<T>(
   options?: RequestOptions,
 ): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), options?.file ? 90_000 : 20_000);
+  const timeout = setTimeout(() => controller.abort(), options?.timeoutMs ?? (options?.file ? 90_000 : 20_000));
 
   try {
     let requestBody: string | FormData | undefined = JSON.stringify(body);

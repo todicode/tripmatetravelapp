@@ -27,6 +27,7 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type RequestOptions = {
   file?: { uri: string; name: string; type: string };
   responseType?: 'arrayBuffer';
+  timeoutMs?: number;
 };
 export type AuthTransport = <T>(
   path: string,

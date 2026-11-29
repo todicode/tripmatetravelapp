@@ -24,7 +24,7 @@ export type TripDay = {
 };
 export type Place = {
   placeId?: string;
-  provider?: 'OSM' | 'CATALOG' | 'MANUAL';
+  provider?: 'OSM' | 'GOOGLE' | 'CATALOG' | 'MANUAL';
   providerPlaceId?: string;
   id?: string | number;
   name: string;
