@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import StopPhoto from './StopPhoto';
 import {
   Alert,
   Image,
@@ -105,24 +106,8 @@ export default function SamplePlanScreen({
       )}
     </View>
   );
-  const photo = (stop: TripStop, height = 48) => (
-    <View
-      style={{
-        width: 48,
-        height,
-        borderRadius: 8,
-        overflow: 'hidden',
-        backgroundColor: c.pale,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      {stop.image ? (
-        <Image source={{ uri: stop.image }} style={{ width: 48, height }} />
-      ) : (
-        <Icon name="map-marker-outline" color={c.muted} size={20} />
-      )}
-    </View>
+  const photo = (stop: TripStop, height = 48, width = 48) => (
+    <StopPhoto uri={stop.image} width={width} height={height} background={c.pale} icon={c.muted} />
   );
   if (vm.hotels)
     return (
@@ -481,7 +466,13 @@ export default function SamplePlanScreen({
                           accessibilityLabel={`Xem ${stop.name} trong ngày ${day.dayNumber}`}
                           onPress={() => vm.setSelected(stop)}
                         >
-                          {photo(stop, 56)}
+                          {photo(stop, 72, 96)}
+                          <Text
+                            numberOfLines={2}
+                            style={{ width: 96, marginTop: 4, fontSize: 12, color: c.ink }}
+                          >
+                            {stop.name}
+                          </Text>
                         </Pressable>
                       ))}
                     </ScrollView>

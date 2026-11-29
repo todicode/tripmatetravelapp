@@ -12,6 +12,7 @@ import { displayDate, Trip, TripDestination } from './tripModel';
 import { Button, Icon, useTripUi } from './tripUi';
 import { useTripPlanViewModel } from './useTripPlanViewModel';
 import TripMap from './TripMap';
+import StopPhoto from './StopPhoto';
 import PlacePicker from './PlacePicker';
 import { Sheet } from '../chat/chatUi';
 
@@ -245,6 +246,16 @@ export default function ManualPlannerScreen({
                 </Text>
               </View>
               <View style={[s.card, { padding: 12 }]}>
+                <View style={{ marginBottom: 8 }}>
+                  <StopPhoto
+                    uri={stop.image}
+                    width="100%"
+                    height={120}
+                    background={c.pale}
+                    icon={c.muted}
+                    hideOnError
+                  />
+                </View>
                 <View style={[s.row, { alignItems: 'flex-start' }]}>
                   <View style={s.grow}>
                     <Text style={s.title}>{stop.name}</Text>
