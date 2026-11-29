@@ -69,12 +69,23 @@ if (-not (Test-Path -LiteralPath $mavenWrapper)) {
 }
 
 $dbPassword = Read-EnvValue $backendEnvFile 'DATABASE_PASSWORD'
-$googleWebClientId = Read-EnvValue $frontendEnvFile 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID'
+$googleWebClientId = ''
+if (Test-Path -LiteralPath $backendEnvFile) {
+    $googleWebClientIdLine = Get-Content -LiteralPath $backendEnvFile |
+        Where-Object { $_ -match '^\s*GOOGLE_WEB_CLIENT_ID\s*=' } |
+        Select-Object -First 1
+    if ($googleWebClientIdLine) {
+        $googleWebClientId = ($googleWebClientIdLine -split '=', 2)[1].Trim().Trim('"').Trim("'")
+    }
+}
+if (-not $googleWebClientId) {
+    $googleWebClientId = Read-EnvValue $frontendEnvFile 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID'
+}
 
 $env:JAVA_HOME = $javaHome
 $env:Path = "$javaHome\bin;$env:Path"
-$env:DATABASE_URL = 'jdbc:postgresql://127.0.0.1:55432/tripmate_auth'
-$env:DATABASE_USERNAME = 'tripmate'
+$env:DATABASE_URL = Read-EnvValue $backendEnvFile 'DATABASE_URL'
+$env:DATABASE_USERNAME = Read-EnvValue $backendEnvFile 'DATABASE_USERNAME'
 $env:DATABASE_PASSWORD = $dbPassword
 $env:GOOGLE_WEB_CLIENT_ID = $googleWebClientId
 $localEmailSettings = @{}
@@ -124,20 +135,12 @@ if ($localEmailSettings.Count -gt 0) {
 Write-Host "Using JDK: $javaHome" -ForegroundColor Cyan
 if (Test-Path -LiteralPath $backendEnvFile) {
     foreach ($line in Get-Content -LiteralPath $backendEnvFile) {
-        if ($line -match '^\s*(R2_ENDPOINT|R2_BUCKET|R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY)\s*=(.*)$') {
+        if ($line -match '^\s*(R2_ENDPOINT|R2_BUCKET|R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY|FIREBASE_CREDENTIALS_PATH|ZIOMAP_API_KEY|LLM_API_KEY|LLM_MODEL)\s*=(.*)$') {
             [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim().Trim('"').Trim("'"), 'Process')
         }
     }
 }
-Write-Host 'Starting local PostgreSQL...' -ForegroundColor Cyan
-& docker compose `
-    --env-file $backendEnvFile `
-    -f (Join-Path $repoRoot 'backend/database/compose.auth.yml') `
-    up -d --wait
-
-if ($LASTEXITCODE -ne 0) {
-    throw "Docker Compose failed with exit code $LASTEXITCODE"
-}
+Write-Host "Using database from backend/.env: $env:DATABASE_URL" -ForegroundColor Cyan
 
 if (-not $MavenArguments -or $MavenArguments.Count -eq 0) {
     $MavenArguments = @('clean', 'spring-boot:run')

@@ -2,6 +2,16 @@
 
 Backend API for the Login and Register screens in `frontend/App.tsx`. The Android development build calls this backend for Google sign-in, email/password login, registration, and email OTP verification.
 
+## Formatting and backend checks
+
+Java sources use google-java-format 1.37.0 with AOSP indentation. From the repository root, run `python scripts/format-backend.py` to format or add `--check` to verify. Set Java 26 in `JAVA_HOME`, or pass `--java-home`. The script verifies the official formatter's SHA-256 and caches it under ignored `outputs/tools`; the application has no formatter runtime dependency.
+
+Use `scripts/test-trips.ps1` for the full PostgreSQL regression suite. It creates disposable databases with random passwords, restores process environment variables and removes its containers. `-Tests 'SocialPersistenceTest,QueryEfficiencyTest'` selects targeted tests. Profile/avatar tests also accept `PROFILE_TEST_DATABASE_PASSWORD`; the script and CI no longer require trust authentication.
+
+The backend CI checks formatting, runs Maven verify against dedicated PostgreSQL services and rejects skipped tests. Refactoring details and measured query counts are in [BACKEND_REFACTOR_PLAN.md](../docs/BACKEND_REFACTOR_PLAN.md).
+
+For `prod`, configure a private `JWT_SECRET` of at least 32 characters. The public development fallback and logging OTP sender are rejected. SMTP defaults to 5-second connection/read/write timeouts; override with `MAIL_CONNECTION_TIMEOUT_MS`, `MAIL_READ_TIMEOUT_MS` and `MAIL_WRITE_TIMEOUT_MS` if needed.
+
 ## Local email configuration
 
 `scripts/run-backend.ps1` reads email settings directly from `backend/.env`:
@@ -18,8 +28,21 @@ MAIL_FROM=your-gmail-address@gmail.com
 These settings take precedence over `personal/gmail-smtp.env`. Use `EMAIL_MODE=log`
 for development OTPs in the terminal. SMTP mode requires all five `MAIL_*` fields;
 incomplete configuration stops startup. Restart the backend after changes.
-The helper also reads `SERVER_PORT` and `DATABASE_PASSWORD` from this file.
-It passes `DATABASE_PASSWORD` to the local PostgreSQL Compose service.
+The helper also reads `SERVER_PORT`, `DATABASE_URL`, `DATABASE_USERNAME` and
+`DATABASE_PASSWORD` from this file. It does not start a local database.
+
+## Database (shared Supabase)
+
+The team shares one Supabase PostgreSQL database. Flyway creates and upgrades the schema
+when the backend starts; never edit an applied migration, add a new `V<n>` instead.
+Use the **Session pooler** (port 5432) from the dashboard's Connect panel, not the
+transaction pooler (port 6543), which Flyway and JDBC prepared statements do not support.
+
+```dotenv
+DATABASE_URL=jdbc:postgresql://<pooler-host>:5432/postgres?sslmode=require
+DATABASE_USERNAME=postgres.<project-ref>
+DATABASE_PASSWORD=<database password, share privately>
+```
 
 ## Stack
 
@@ -50,6 +73,17 @@ The default local connection matches `backend/database/DBEAVER_LOCAL.md`:
 
 Flyway applies `src/main/resources/db/migration/V1__identity.sql` and `V2__password_reset.sql`. The second migration adds password reset challenges without changing existing identity data.
 
+## Push notifications (FCM)
+
+The backend pushes new chat messages, incoming friend requests and accepted requests through Firebase Cloud Messaging. Without credentials it logs `Push disabled` and keeps running.
+
+1. Get the Firebase service account JSON for project `tripmate-52045` from the team over a private channel. It is a secret: never commit it. `backend/secrets/` is Git-ignored.
+2. Set `FIREBASE_CREDENTIALS_PATH` in `backend/.env` to the file path.
+3. Start with `./scripts/run-backend.ps1`. Running `mvnw` directly does not read `backend/.env`, so the variable is not loaded.
+4. The startup log should contain `Push enabled: Firebase credentials loaded`.
+
+The app and the backend must use the same Firebase project, because a device token can only be used with the credentials of the project that issued it. Device tokens live in the shared database, so the backend that handles a message is the one that sends its push.
+
 ## Environment
 
 Copy values into the process environment rather than committing a secret:
@@ -66,6 +100,7 @@ Copy values into the process environment rather than committing a secret:
 | `MAIL_PASSWORD` | empty | Resend API key/password, supplied through secret storage |
 | `MAIL_FROM` | `no-reply@tripmate.local` | Verified sender in production |
 | `GOOGLE_WEB_CLIENT_ID` | empty | OAuth web client ID used as the ID token audience |
+| `FIREBASE_CREDENTIALS_PATH` | empty | Path to the Firebase service account JSON used for chat push (FCM). Empty disables push; never commit the file |
 
 With `EMAIL_MODE=log`, the backend logs the recipient, expiry and OTP for local development only. It must not be enabled in a shared or production environment.
 

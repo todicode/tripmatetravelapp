@@ -32,6 +32,9 @@ spring:
       mail:
         smtp:
           auth: true
+          connectiontimeout: ${MAIL_CONNECTION_TIMEOUT_MS:5000}
+          timeout: ${MAIL_READ_TIMEOUT_MS:5000}
+          writetimeout: ${MAIL_WRITE_TIMEOUT_MS:5000}
           starttls:
             enable: true
 
@@ -39,6 +42,11 @@ server:
   port: ${SERVER_PORT:8080}
 
 tripmate:
+  ai:
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:gemini-3.5-flash-lite}
+  places:
+    ziomap-api-key: ${ZIOMAP_API_KEY:}
   media:
     endpoint: ${R2_ENDPOINT:}
     bucket: ${R2_BUCKET:}
@@ -57,6 +65,8 @@ tripmate:
     verification-ttl: ${EMAIL_VERIFICATION_TTL:3m}
     resend-cooldown: ${EMAIL_RESEND_COOLDOWN:60s}
     max-attempts: ${EMAIL_VERIFICATION_MAX_ATTEMPTS:5}
+  push:
+    credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
   google:
     web-client-id: ${GOOGLE_WEB_CLIENT_ID:}
 
