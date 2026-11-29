@@ -55,6 +55,10 @@ public class SecurityConfiguration {
                                         .permitAll()
                                         .requestMatchers("/ws")
                                         .permitAll()
+                                        .requestMatchers(
+                                                org.springframework.http.HttpMethod.GET,
+                                                "/api/v1/places/*/photo")
+                                        .permitAll()
                                         .requestMatchers("/api/v1/auth/logout")
                                         .authenticated()
                                         .anyRequest()
