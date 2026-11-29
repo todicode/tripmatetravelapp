@@ -42,6 +42,9 @@ server:
   port: ${SERVER_PORT:8080}
 
 tripmate:
+  ai:
+    api-key: ${LLM_API_KEY:}
+    model: ${LLM_MODEL:gemini-3.5-flash-lite}
   places:
     ziomap-api-key: ${ZIOMAP_API_KEY:}
   media:
