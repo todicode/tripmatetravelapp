@@ -280,7 +280,7 @@ export default function SamplePlanScreen({
         <Pressable
           accessibilityLabel="Quản lý bạn đồng hành"
           onPress={() => Alert.alert('Sắp có', 'Thêm thành viên chuyến đi sẽ được triển khai sau.')}
-          style={[s.row, { marginHorizontal: 16, marginBottom: 8, minHeight: 44 }]}
+          style={[s.row, { marginHorizontal: 16, marginBottom: 12, minHeight: 44 }]}
         >
           {trip.members.length ? (
             <View style={{ flexDirection: 'row' }}>
@@ -318,8 +318,16 @@ export default function SamplePlanScreen({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, borderBottomWidth: 1, borderColor: c.border }}
-          contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
+          style={{
+            flexGrow: 0,
+            flexShrink: 0,
+            minHeight: 44,
+            marginHorizontal: 16,
+            marginBottom: 12,
+            borderRadius: 12,
+            backgroundColor: c.pale,
+          }}
+          contentContainerStyle={{ gap: 4, padding: 4 }}
         >
           {[
             { id: -1, label: 'Tổng quan' },
@@ -334,15 +342,16 @@ export default function SamplePlanScreen({
                 vm.setFocus(null);
               }}
               style={{
-                minHeight: 44,
+                minHeight: 36,
                 justifyContent: 'center',
-                borderBottomWidth: 2,
-                borderColor: vm.tab === item.id ? c.blue : 'transparent',
+                paddingHorizontal: 14,
+                borderRadius: 9,
+                backgroundColor: vm.tab === item.id ? c.white : 'transparent',
               }}
             >
               <Text
                 style={{
-                  color: vm.tab === item.id ? c.ink : c.muted,
+                  color: vm.tab === item.id ? c.blue : c.muted,
                   fontSize: 14,
                   fontWeight: '600',
                 }}
@@ -615,6 +624,7 @@ export default function SamplePlanScreen({
         <PanelSheet
           visible={!!vm.selected}
           title={vm.selected?.name ?? 'Chi tiết địa điểm'}
+          height="100%"
           onClose={() => vm.setSelected(null)}
         >
           {vm.selected && vm.saved && !readOnly && (

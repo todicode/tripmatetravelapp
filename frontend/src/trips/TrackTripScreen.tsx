@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import ManualPlannerScreen from './ManualPlannerScreen';
 import TripMetadataForm from './TripMetadataForm';
 import { useTripDetailsViewModel } from './useTripDetailsViewModel';
@@ -20,7 +20,7 @@ export default function TrackTripScreen({
   onSavePlace?: (place: Place) => void;
 }) {
   const vm = useTripDetailsViewModel(trip, onBack, Alert.alert);
-  const { s } = useTripUi();
+  const { c, s } = useTripUi();
   const destination = destinations.find((item) => item.key === trip.cityKey) ?? {
     key: trip.cityKey,
     name: trip.city,
@@ -57,9 +57,21 @@ export default function TrackTripScreen({
     );
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, padding: 8 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          borderBottomWidth: 1,
+          borderColor: c.border,
+          backgroundColor: c.chrome,
+        }}
+      >
         <Button
           outline
+          compact
           label="Chỉnh lịch"
           disabled={vm.busy || vm.draft.status === 'cancelled'}
           onPress={() => vm.setEditing(true)}
@@ -67,24 +79,26 @@ export default function TrackTripScreen({
         {trip.myRole === 'OWNER' && (
           <Button
             outline
+            compact
             label="Thông tin"
             disabled={vm.busy || vm.draft.status === 'cancelled'}
             onPress={() => vm.confirmDiscard(() => vm.setMetadata(true))}
           />
         )}
-        <Button outline label="Tải lại" disabled={vm.busy} onPress={vm.reload} />
+        <Button outline compact label="Tải lại" disabled={vm.busy} onPress={vm.reload} />
         {trip.myRole === 'OWNER' && (
           <>
             <Button
               outline
+              compact
               label={vm.draft.status === 'cancelled' ? 'Khôi phục' : 'Hủy chuyến'}
               disabled={vm.busy}
               onPress={vm.changeStatus}
             />
-            <Button outline label="Xóa" disabled={vm.busy} onPress={vm.remove} />
+            <Button outline compact label="Xóa" disabled={vm.busy} onPress={vm.remove} />
           </>
         )}
-      </ScrollView>
+      </View>
       {vm.draft.status === 'cancelled' && (
         <Text style={s.error}>Chuyến đã hủy. Khôi phục để chỉnh sửa.</Text>
       )}

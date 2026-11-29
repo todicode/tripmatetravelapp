@@ -21,7 +21,7 @@ import NearbyPlaces from './NearbyPlaces';
 const country: TripDestination = {
   key: 'world',
   name: 'Việt Nam',
-  coords: [20, 30],
+  coords: [15.9, 106.3],
   dayPlans: [],
   hotSpots: [],
 };
@@ -105,7 +105,7 @@ export default function ExploreScreen({
           stops={vm.mapStops}
           routeEnabled={false}
           height={vm.mapHeight}
-          initialZoom={3}
+          initialZoom={5}
           showLabel={false}
           rounded={false}
           focusedStop={

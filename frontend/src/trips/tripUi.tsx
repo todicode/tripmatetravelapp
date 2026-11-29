@@ -21,11 +21,13 @@ export function Button({
   onPress,
   outline = false,
   disabled = false,
+  compact = false,
 }: {
   label: string;
   onPress: () => void;
   outline?: boolean;
   disabled?: boolean;
+  compact?: boolean;
 }) {
   const { c, s } = useTripUi();
   return (
@@ -36,10 +38,13 @@ export function Button({
       style={({ pressed }) => [
         s.button,
         outline && s.outline,
+        compact && { minHeight: 36, paddingVertical: 6, paddingHorizontal: 14 },
         (pressed || disabled) && { opacity: 0.6 },
       ]}
     >
-      <Text style={[s.buttonText, outline && { color: c.blue }]}>{label}</Text>
+      <Text style={[s.buttonText, outline && { color: c.blue }, compact && { fontSize: 13 }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
