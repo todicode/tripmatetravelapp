@@ -5,6 +5,7 @@ import type { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { makeId, normalizeName, Place, SavedPlaceList, Trip } from './trips/tripModel';
 import { useChatSession } from './chat/useChatSession';
+import { usePushNotifications } from './notifications/usePushNotifications';
 import { AuthorizedRequest, RealtimeCredentials } from './auth/session';
 import { parseSavedLists } from './savedPlacesModel';
 
@@ -95,6 +96,22 @@ export function useHomeViewModel({
     tab === 'chat' && route === null,
     realtimeCredentials,
   );
+  const chatRoute = chat.routes.at(-1);
+  usePushNotifications({
+    request,
+    userId: user.id,
+    openConversationId: tab === 'chat' && chatRoute?.kind === 'conversation' ? chatRoute.id : null,
+    onOpenTarget: (target) => {
+      setRoute(null);
+      setTab('chat');
+      chat.setRoutes(
+        target.kind === 'chat'
+          ? [{ kind: 'conversation', id: target.conversationId }]
+          : [{ kind: 'requests' }],
+      );
+      void chat.refreshChat();
+    },
+  });
   const openCreate = (cityKey?: string) => {
     setMenu(false);
     setRoute({ kind: 'create', cityKey });

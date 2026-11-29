@@ -9,7 +9,8 @@
       "package": "com.tripmate.app",
       "adaptiveIcon": {
         "backgroundColor": "#2F80ED"
-      }
+      },
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-asset",
@@ -34,7 +35,8 @@
         {
           "locationWhenInUsePermission": "Cho phép TripMate dùng vị trí để hiển thị địa điểm gần bạn."
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }
