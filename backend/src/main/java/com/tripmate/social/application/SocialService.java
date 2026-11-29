@@ -11,6 +11,7 @@ import com.tripmate.social.domain.FriendshipKey;
 import com.tripmate.social.infrastructure.FriendRequestRepository;
 import com.tripmate.social.infrastructure.FriendshipRepository;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -27,14 +28,17 @@ public class SocialService implements RelationshipLookup {
     private final UserDirectory users;
     private final FriendRequestRepository requests;
     private final FriendshipRepository friendships;
+    private final ApplicationEventPublisher events;
 
     public SocialService(
             UserDirectory users,
             FriendRequestRepository requests,
-            FriendshipRepository friendships) {
+            FriendshipRepository friendships,
+            ApplicationEventPublisher events) {
         this.users = users;
         this.requests = requests;
         this.friendships = friendships;
+        this.events = events;
     }
 
     @Override
@@ -76,7 +80,14 @@ public class SocialService implements RelationshipLookup {
         FriendRequestEntity created =
                 requests.saveAndFlush(
                         new FriendRequestEntity(UUID.randomUUID(), senderId, recipientId, note));
-        return new PendingResult("PENDING", request(created));
+        var view = request(created);
+        events.publishEvent(
+                new FriendPushEvent(
+                        recipientId,
+                        FriendPushEvent.Kind.REQUEST,
+                        view.sender().displayName(),
+                        created.getId()));
+        return new PendingResult("PENDING", view);
     }
 
     @Transactional
@@ -116,7 +127,15 @@ public class SocialService implements RelationshipLookup {
         }
         current.resolve(action);
         requests.saveAndFlush(current);
-        return request(current);
+        var view = request(current);
+        if (action == FriendRequestStatus.ACCEPTED)
+            events.publishEvent(
+                    new FriendPushEvent(
+                            senderId,
+                            FriendPushEvent.Kind.ACCEPTED,
+                            view.recipient().displayName(),
+                            requestId));
+        return view;
     }
 
     @Transactional

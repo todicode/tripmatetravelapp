@@ -96,6 +96,12 @@ public class DeviceEntity {
         this.lastSeenAt = Instant.now();
     }
 
+    public void registerPush(String token) {
+        this.fcmToken = token;
+        this.pushEnabled = token != null;
+        this.lastSeenAt = Instant.now();
+    }
+
     public void unbind() {
         this.user = null;
         this.fcmToken = null;

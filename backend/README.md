@@ -89,6 +89,7 @@ Copy values into the process environment rather than committing a secret:
 | `MAIL_PASSWORD` | empty | Resend API key/password, supplied through secret storage |
 | `MAIL_FROM` | `no-reply@tripmate.local` | Verified sender in production |
 | `GOOGLE_WEB_CLIENT_ID` | empty | OAuth web client ID used as the ID token audience |
+| `FIREBASE_CREDENTIALS_PATH` | empty | Path to the Firebase service account JSON used for chat push (FCM). Empty disables push; never commit the file |
 
 With `EMAIL_MODE=log`, the backend logs the recipient, expiry and OTP for local development only. It must not be enabled in a shared or production environment.
 
