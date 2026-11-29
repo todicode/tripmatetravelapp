@@ -73,6 +73,17 @@ The default local connection matches `backend/database/DBEAVER_LOCAL.md`:
 
 Flyway applies `src/main/resources/db/migration/V1__identity.sql` and `V2__password_reset.sql`. The second migration adds password reset challenges without changing existing identity data.
 
+## Push notifications (FCM)
+
+The backend pushes new chat messages, incoming friend requests and accepted requests through Firebase Cloud Messaging. Without credentials it logs `Push disabled` and keeps running.
+
+1. Get the Firebase service account JSON for project `tripmate-52045` from the team over a private channel. It is a secret: never commit it. `backend/secrets/` is Git-ignored.
+2. Set `FIREBASE_CREDENTIALS_PATH` in `backend/.env` to the file path.
+3. Start with `./scripts/run-backend.ps1`. Running `mvnw` directly does not read `backend/.env`, so the variable is not loaded.
+4. The startup log should contain `Push enabled: Firebase credentials loaded`.
+
+The app and the backend must use the same Firebase project, because a device token can only be used with the credentials of the project that issued it. Device tokens live in the shared database, so the backend that handles a message is the one that sends its push.
+
 ## Environment
 
 Copy values into the process environment rather than committing a secret:

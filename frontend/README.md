@@ -160,6 +160,16 @@ Các nút Google, đăng nhập email, đăng ký và OTP đều dùng backend t
 
 Không commit node_modules, token, keystore hoặc API secret của backend. Khi tạo ứng dụng, thêm .gitignore và file cấu hình mẫu tương ứng.
 
+## Thông báo đẩy (FCM)
+
+Ứng dụng nhận thông báo tin nhắn và lời mời kết bạn qua Firebase Cloud Messaging (project `tripmate-52045`). File cấu hình Firebase bị git ignore, xin trong kênh riêng của nhóm:
+
+1. Đặt `google-services.json` vào cả `frontend/google-services.json` và `frontend/android/app/google-services.json`. Thiếu file này thì build Android lỗi.
+2. Chạy `npm install`, rồi `npm run android` để build lại app (Metro một mình không đủ vì có module native).
+3. Dùng emulator có Google Play (image "Google Play", không phải "Google APIs"), đăng nhập và bấm Cho phép khi app xin quyền thông báo.
+
+Token FCM được gửi lên backend sau khi đăng nhập. Backend phải có credential Firebase (xem `backend/README.md`) thì mới gửi được thông báo. Mở đúng cuộc chat đang nhận tin thì thông báo bị chặn vì tin đã hiện trực tiếp.
+
 ## Chuyến đi và lịch trình thủ công
 
 Luồng chuyến đi đã dùng API và PostgreSQL, hỗ trợ ngày linh hoạt/cụ thể, chỉnh lịch và tiến độ. Xem [kế hoạch và trạng thái](../docs/api/TRIP_IMPLEMENTATION_PLAN.md) và [hướng dẫn test API/UI](../docs/api/TRIP_TESTING.md). Các thao tác Android chính đã được kiểm thử; các ca còn lại ghi trong biên bản TRIP_ANDROID_ACCEPTANCE.md.
