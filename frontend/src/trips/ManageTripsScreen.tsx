@@ -1,6 +1,6 @@
 import { useTrips } from './TripProvider';
 import React, { useState } from 'react';
-import { ImageBackground, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, ImageBackground, Pressable, ScrollView, Text, View } from 'react-native';
 import { displayDate, durationLabel, Trip, TripStatus, tripStops } from './tripModel';
 import { Icon, useTripUi } from './tripUi';
 export default function ManageTripsScreen({
@@ -20,6 +20,28 @@ export default function ManageTripsScreen({
       ? [{ key: 'cancelled', label: 'Đã hủy' }]
       : []),
   ];
+  const confirmRemove = (trip: Trip) =>
+    Alert.alert(
+      'Xóa chuyến đi?',
+      `“${trip.title}” sẽ không còn xuất hiện trong danh sách và không thể xem qua nhóm.`,
+      [
+        { text: 'Giữ lại', style: 'cancel' },
+        {
+          text: 'Xóa',
+          style: 'destructive',
+          onPress: () => {
+            session
+              .remove(trip)
+              .catch((failure) =>
+                Alert.alert(
+                  'Không xóa được',
+                  failure instanceof Error ? failure.message : 'Vui lòng thử lại.',
+                ),
+              );
+          },
+        },
+      ],
+    );
   const filtered = trips.filter((trip) => trip.status === segment);
   return (
     <View style={s.screen}>
@@ -136,6 +158,26 @@ export default function ManageTripsScreen({
                 >
                   {durationLabel(trip.dayPlans.length)}
                 </Text>
+                {trip.myRole === 'OWNER' && (
+                  <Pressable
+                    accessibilityLabel={`Xóa chuyến ${trip.title}`}
+                    hitSlop={8}
+                    onPress={() => confirmRemove(trip)}
+                    style={{
+                      position: 'absolute',
+                      top: 8,
+                      left: 8,
+                      width: 40,
+                      height: 40,
+                      borderRadius: 20,
+                      backgroundColor: c.white,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Icon name="trash-can-outline" size={20} color={c.muted} />
+                  </Pressable>
+                )}
               </ImageBackground>
               <View style={{ padding: 16, gap: 12 }}>
                 <View style={s.row}>
