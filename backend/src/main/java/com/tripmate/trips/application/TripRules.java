@@ -106,9 +106,9 @@ public final class TripRules {
     public static void snapshot(Snapshot place) {
         text(place.name(), 160);
         if (place.provider() == null
-                || !Set.of("OSM", "MANUAL", "CATALOG").contains(place.provider()))
+                || !Set.of("OSM", "GOOGLE", "MANUAL", "CATALOG").contains(place.provider()))
             throw invalid("Nguồn địa điểm không hợp lệ.");
-        if ("OSM".equals(place.provider())) text(place.providerPlaceId(), 200);
+        if (Set.of("OSM", "GOOGLE").contains(place.provider())) text(place.providerPlaceId(), 200);
         if ((place.lat() == null) != (place.lng() == null)
                 || place.lat() != null
                         && (!Double.isFinite(place.lat())
